@@ -723,14 +723,29 @@ CONFIG.siteUrl = (/^https?:\/\//i.test(CONFIG.endereco) ? CONFIG.endereco : /^ht
 // Peça esgotada: acrescente  esgotado: true  (quando voltar ao estoque, apague ou troque para false).
 // Quem tiver salvo a peça nos favoritos ou no carrinho recebe um aviso na próxima visita.
 const PIECES = [
-  { id: "ANL-001", name: "Anel Solitário Aurora",  category: "Anéis",     price: 59.9,  img: null, tag: "Novidade", desc: "Exemplo de descrição: anel delicado com pedra central. Troque pelo texto real da peça." },
-  { id: "ANL-002", name: "Anel Trançado Duna",     category: "Anéis",     price: 49.9,  img: null },
-  { id: "BRN-001", name: "Brinco Gota Pérola",     category: "Brincos",   price: 44.9,  img: null, tag: "Mais pedida" },
-  { id: "BRN-002", name: "Brinco Argola Lisa",     category: "Brincos",   price: 39.9,  img: null },
-  { id: "COL-001", name: "Colar Ponto de Luz",     category: "Colares",   price: 59.9,  oldPrice: 69.9, img: null },
-  { id: "COL-002", name: "Colar Corrente Veneziana", category: "Colares", price: 79.9,  img: null, esgotado: true },
-  { id: "PLS-001", name: "Pulseira Riviera",       category: "Pulseiras", price: 64.9,  img: null },
-  { id: "PLS-002", name: "Pulseira Elos Bossa",    category: "Pulseiras", price: 54.9,  img: null }
+  { id: "BRN-001", name: "Argola Quadrada Prata e Dourado", category: "Brincos", price: 70, imgs: ["fotos/argola-quadrada.jpg", "fotos/argola-quadrada-uso.jpg"] },
+  { id: "BRN-002", name: "Brinco Bola Disco", category: "Brincos", price: 70, imgs: ["fotos/brinco-bola-disco.jpg"] },
+  { id: "CNJ-001", name: "Conjunto Oval Ponto de Luz Prata", category: "Conjuntos", price: 110, imgs: ["fotos/conjunto-oval-colar.jpg", "fotos/conjunto-oval-brinco.jpg"] },
+  { id: "ANL-001", name: "Anel Quadrado com Pedra Central", category: "Anéis", price: 70, imgs: ["fotos/anel-quadrado.jpg"] },
+  { id: "PLS-001", name: "Pulseira Riviera Slim", category: "Pulseiras", price: 65, imgs: ["fotos/pulseira-riviera.jpg"] },
+  { id: "COL-001", name: "Colar Ponto de Luz Verde Peridoto", category: "Colares", price: 50, imgs: ["fotos/colar-peridoto.jpg"] },
+  { id: "BRN-003", name: "Argola Quadrada Cravejada Dourada M", category: "Brincos", price: 45, imgs: ["fotos/argola-cravejada.jpg"] },
+  { id: "PLS-002", name: "Bracelete Ponto de Luz Grande", category: "Pulseiras", price: 60, imgs: ["fotos/bracelete-ponto-de-luz.jpg"] },
+  { id: "BRN-004", name: "Piercing Fake Prata e Dourado", category: "Brincos", price: 45, imgs: ["fotos/piercing-liso-prata.jpg", "fotos/piercing-liso-dourado.jpg"] },
+  { id: "BRN-005", name: "Piercing Fake Cravejado Citrino", category: "Brincos", price: 35, imgs: ["fotos/piercing-citrino.jpg"] },
+  { id: "COL-002", name: "Choker de Pérolas Pequena", category: "Colares", price: 45, imgs: ["fotos/choker-perolas.jpg"] },
+  { id: "COL-003", name: "Colar Alongado de Pérolas", category: "Colares", price: 65, imgs: ["fotos/colar-perolas-longo.jpg"] },
+  { id: "PLS-003", name: "Pulseira de Pérolas Coração", category: "Pulseiras", price: 35, imgs: ["fotos/pulseira-perolas-coracao.jpg"] },
+  { id: "PLS-004", name: "Pulseira de Pérolas Achatadas", category: "Pulseiras", price: 45, imgs: ["fotos/pulseira-perolas-achatadas.jpg"] },
+  { id: "CNJ-002", name: "Conjunto Esmeralda", category: "Conjuntos", price: 80, img: null },
+  { id: "COL-004", name: "Colar Camurça com Rubi", category: "Colares", price: 90, img: null },
+  { id: "COL-005", name: "Colar Gravatinha Dourado", category: "Colares", price: 60, img: null },
+  { id: "COL-006", name: "Choker Lisa Curta", category: "Colares", price: 35, img: null },
+  { id: "COL-007", name: "Choker Lisa Comprida", category: "Colares", price: 45, img: null },
+  { id: "BRN-006", name: "Trio de Brincos Croissant", category: "Brincos", price: 120, img: null },
+  { id: "BRN-007", name: "Brinco de Resina Rubi", category: "Brincos", price: 65, img: null },
+  { id: "BRN-008", name: "Brinco Argola Clic", category: "Brincos", price: 45, img: null },
+  { id: "ANL-002", name: "Anel Gota Liso Regulável", category: "Anéis", price: 49, img: null }
 ];
 /* ==================================================== */
 
@@ -1273,7 +1288,7 @@ $("#hero").insertAdjacentHTML("beforeend", SPARKS.map(([x, y, s], i) =>
 
 /* ---------- quiz "Descubra sua peça" ---------- */
 const quiz = $("#quiz");
-const catEmoji = { "Anéis": "💍", "Brincos": "✨", "Colares": "📿", "Pulseiras": "🌸" };
+const catEmoji = { "Anéis": "💍", "Brincos": "✨", "Colares": "📿", "Pulseiras": "🌸", "Conjuntos": "🎁" };
 const QUESTIONS = [
   { key: "cat", q: "Que peça você está procurando?", opts: () =>
       [...new Set(PIECES.map((p) => p.category))].map((c) => ({ v: c, l: c, e: catEmoji[c] || "✦" }))
