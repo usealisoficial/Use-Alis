@@ -549,8 +549,8 @@ footer .pay svg{flex:none;width:1.75rem;height:1.75rem;padding:.3rem;border-radi
     <span id="sImg" style="display:contents"></span>
     <button class="sBtn sClose" id="sClose" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <button class="sBtn sShare" id="sShare" type="button" aria-label="Compartilhar esta peça"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
-    <button class="sBtn sPrev" id="sPrev" type="button" aria-label="Peça anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-    <button class="sBtn sNext" id="sNext" type="button" aria-label="Próxima peça"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="sBtn sPrev" id="sPrev" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button class="sBtn sNext" id="sNext" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     <span class="sPos" id="sPos"></span>
   </div>
   <div class="sThumbs" id="sThumbs" hidden aria-label="Fotos da peça"></div>
@@ -939,6 +939,8 @@ function paintPhoto(p) {
   const src = p.imgs[ph], n = p.imgs.length;
   $("#sImg").innerHTML = src ? `<img src="${esc(src)}" alt="${esc(p.name)}${n > 1 ? ` (foto ${ph + 1} de ${n})` : ""}" decoding="async">` : placeholder;
   const th = $("#sThumbs");
+  $("#sPrev").hidden = $("#sNext").hidden = $("#sPos").hidden = n < 2;
+  $("#sPos").textContent = `${ph + 1} de ${n}`;
   th.hidden = n < 2;
   th.innerHTML = n < 2 ? "" : p.imgs.map((s, i) =>
     `<button type="button" data-ph="${i}" aria-label="Foto ${i + 1}" aria-current="${i === ph}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join("");
@@ -961,15 +963,15 @@ function showPiece(i) {
   $("#sName").textContent = p.name;
   $("#sCode").textContent = `Cód. ${p.id}`;
   $("#sPrice").innerHTML = priceInner(p);
-  $("#sPos").textContent = `${cur + 1} de ${view.length}`;
   $("#sAsk").href = waLink(askMessage(p));
   $("#sAskText").textContent = isOut(p) ? "Avise-me quando chegar" : "Pedir no WhatsApp";
   $("#sStock").hidden = !isOut(p);
-  const multi = view.length > 1;
-  $("#sPrev").hidden = $("#sNext").hidden = !multi;
-  $("#sPos").hidden = !multi;
   paintSheetFav();
   paintSheetCart();
+}
+function stepPhoto(d) {
+  const p = view[cur], n = p?.imgs.length;
+  if (n > 1) { ph = (ph + d + n) % n; paintPhoto(p); }
 }
 function openSheet(id) {
   const i = view.findIndex((p) => p.id === id);
@@ -984,12 +986,12 @@ sheet.addEventListener("close", () => {
 });
 sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
 sheet.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") showPiece(cur + 1);
-  if (e.key === "ArrowLeft") showPiece(cur - 1);
+  if (e.key === "ArrowRight") stepPhoto(1);
+  if (e.key === "ArrowLeft") stepPhoto(-1);
 });
 $("#sClose").addEventListener("click", () => sheet.close());
-$("#sPrev").addEventListener("click", () => showPiece(cur - 1));
-$("#sNext").addEventListener("click", () => showPiece(cur + 1));
+$("#sPrev").addEventListener("click", () => stepPhoto(-1));
+$("#sNext").addEventListener("click", () => stepPhoto(1));
 $("#sThumbs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-ph]");
   if (!b || cur < 0) return;
@@ -1000,14 +1002,14 @@ $("#sFav").addEventListener("click", (e) => favWithFx(view[cur].id, e.currentTar
 $("#sAsk").addEventListener("click", (e) => { e.currentTarget.href = waLink(askMessage(view[cur])); track("WhatsApp peça", { peca: view[cur].id }); });
 $("#favSend").addEventListener("click", (e) => { e.currentTarget.href = waLink(favMessage()); track("WhatsApp favoritas"); });
 
-// arrastar a foto para o lado troca de peça
+// arrastar a foto para o lado troca a foto da peça
 let sx = null;
 const media = $("#sMedia");
 media.addEventListener("pointerdown", (e) => { sx = e.clientX; });
 media.addEventListener("pointerup", (e) => {
   if (sx == null) return;
   const dx = e.clientX - sx; sx = null;
-  if (Math.abs(dx) > 50) showPiece(cur + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > 50) stepPhoto(dx < 0 ? 1 : -1);
 });
 media.addEventListener("pointercancel", () => { sx = null; });
 
