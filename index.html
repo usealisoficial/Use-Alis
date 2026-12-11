@@ -146,11 +146,27 @@ body.noscroll{overflow:hidden}
 @keyframes sheetUp{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
 @media(min-width:700px){.sheet{margin:auto;max-width:460px;border-radius:22px}}
 .sMedia{position:relative;display:grid;place-items:center;aspect-ratio:1/1;max-height:56dvh;width:100%;background:linear-gradient(160deg,var(--beige),#d9d3c8);overflow:hidden;touch-action:pan-y;user-select:none}
-.sMedia img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sMedia{cursor:zoom-in}
+.sMedia img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 .sMedia svg{width:30%;color:var(--mocha);opacity:.5}
 .sBtn{position:absolute;display:grid;place-items:center;width:2.6rem;height:2.6rem;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:var(--espresso);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .sBtn svg{width:1.2rem;height:1.2rem;opacity:1;color:inherit;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sClose{top:.7rem;right:.7rem}
+/* Zoom da foto (lupa) */
+.sZoomBtn{right:.7rem;bottom:.7rem}
+.zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0d0a06;color:#fff;overflow:hidden}
+.zoom::backdrop{background:#0d0a06}
+.zStage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:zoom-in}
+.zStage.on{cursor:grab}
+.zStage img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;pointer-events:none;-webkit-user-drag:none;will-change:transform}
+.zClose{top:calc(.8rem + env(safe-area-inset-top));right:.8rem}
+.zTools{position:absolute;right:.8rem;bottom:calc(1rem + env(safe-area-inset-bottom));display:grid;gap:.5rem}
+.zTools .sBtn{position:static}
+.zPrev{left:.8rem;top:50%;transform:translateY(-50%)}
+.zNext{right:.8rem;top:50%;transform:translateY(-50%)}
+.zHint{position:absolute;left:.8rem;top:calc(1rem + env(safe-area-inset-top));max-width:calc(100% - 5.5rem);padding:.45rem .9rem;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font-size:.82rem;line-height:1.25;pointer-events:none;animation:zHint 4s forwards}
+@keyframes zHint{0%,70%{opacity:1}100%{opacity:0}}
+
 .sPrev{left:.7rem;top:50%;transform:translateY(-50%)}
 .sNext{right:.7rem;top:50%;transform:translateY(-50%)}
 .sPos{position:absolute;left:50%;bottom:.7rem;transform:translateX(-50%);padding:.2rem .7rem;border-radius:999px;background:rgba(46,28,0,.7);color:var(--beige);font-size:.8rem}
@@ -544,6 +560,18 @@ footer .pay svg{flex:none;width:1.75rem;height:1.75rem;padding:.3rem;border-radi
   </div>
 </section>
 
+<dialog class="zoom" id="zoom" aria-label="Foto ampliada">
+  <div class="zStage" id="zStage"><img id="zImg" alt="" draggable="false"></div>
+  <button class="sBtn zClose" id="zClose" type="button" aria-label="Fechar zoom"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="sBtn zPrev" id="zPrev" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="sBtn zNext" id="zNext" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  <div class="zTools">
+    <button class="sBtn" id="zIn" type="button" aria-label="Aumentar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="sBtn" id="zOut" type="button" aria-label="Diminuir"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  </div>
+  <span class="zHint">Toque para ampliar · pinça ou arraste para mover</span>
+</dialog>
+
 <dialog class="sheet" id="sheet" aria-labelledby="sName">
   <div class="sMedia" id="sMedia">
     <span id="sImg" style="display:contents"></span>
@@ -552,6 +580,7 @@ footer .pay svg{flex:none;width:1.75rem;height:1.75rem;padding:.3rem;border-radi
     <button class="sBtn sPrev" id="sPrev" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
     <button class="sBtn sNext" id="sNext" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     <span class="sPos" id="sPos"></span>
+    <button class="sBtn sZoomBtn" id="sZoom" type="button" aria-label="Ampliar foto"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></button>
   </div>
   <div class="sThumbs" id="sThumbs" hidden aria-label="Fotos da peça"></div>
   <div class="sInfo">
@@ -945,6 +974,7 @@ function paintPhoto(p) {
   $("#sImg").innerHTML = src ? `<img src="${esc(src)}" alt="${esc(p.name)}${n > 1 ? ` (foto ${ph + 1} de ${n})` : ""}" decoding="async">` : placeholder;
   const th = $("#sThumbs");
   $("#sPrev").hidden = $("#sNext").hidden = $("#sPos").hidden = n < 2;
+  $("#sZoom").hidden = !src;
   $("#sPos").textContent = `${ph + 1} de ${n}`;
   th.hidden = n < 2;
   th.innerHTML = n < 2 ? "" : p.imgs.map((s, i) =>
@@ -1015,8 +1045,111 @@ media.addEventListener("pointerup", (e) => {
   if (sx == null) return;
   const dx = e.clientX - sx; sx = null;
   if (Math.abs(dx) > 50) stepPhoto(dx < 0 ? 1 : -1);
+  else if (Math.abs(dx) < 10 && !e.target.closest("button")) openZoom();
 });
 media.addEventListener("pointercancel", () => { sx = null; });
+
+/* ---------- zoom da foto (lupa) ---------- */
+const zoomDlg = $("#zoom"), zStage = $("#zStage"), zImg = $("#zImg");
+const Z_MAX = 4;
+let zs = 1, zx = 0, zy = 0, zPinch = null, zDown = null;
+const zPtrs = new Map();
+function zFit() {
+  const nw = zImg.naturalWidth, nh = zImg.naturalHeight;
+  if (!nw) return;
+  const r = Math.min(zStage.clientWidth / nw, zStage.clientHeight / nh);
+  zImg.style.width = nw * r + "px"; zImg.style.height = nh * r + "px";
+}
+function zApply() {
+  const mx = Math.max(0, (zImg.offsetWidth * zs - zStage.clientWidth) / 2);
+  const my = Math.max(0, (zImg.offsetHeight * zs - zStage.clientHeight) / 2);
+  zx = Math.min(mx, Math.max(-mx, zx)); zy = Math.min(my, Math.max(-my, zy));
+  zImg.style.transform = `translate(calc(-50% + ${zx}px), calc(-50% + ${zy}px)) scale(${zs})`;
+  zStage.classList.toggle("on", zs > 1.01);
+}
+function zZoomAt(px, py, ns) {
+  ns = Math.min(Z_MAX, Math.max(1, ns));
+  zx = px - (px - zx) * (ns / zs); zy = py - (py - zy) * (ns / zs);
+  zs = ns;
+  if (zs < 1.01) { zs = 1; zx = zy = 0; }
+  zApply();
+}
+const zRel = (x, y) => { const r = zStage.getBoundingClientRect(); return [x - r.left - r.width / 2, y - r.top - r.height / 2]; };
+function zShow() {
+  const p = view[cur], src = p?.imgs[ph];
+  if (!src) return;
+  zs = 1; zx = zy = 0; zApply();
+  zImg.onload = () => { zFit(); zApply(); };
+  zImg.alt = p.name;
+  zImg.src = src;
+  if (zImg.complete && zImg.naturalWidth) { zFit(); zApply(); }
+  $("#zPrev").hidden = $("#zNext").hidden = p.imgs.length < 2;
+}
+function openZoom() {
+  if (cur < 0 || !view[cur]?.imgs[ph] || zoomDlg.open) return;
+  zoomDlg.showModal(); zShow();
+  track("Zoom foto", { peca: view[cur].id });
+}
+const zStep = (d) => { stepPhoto(d); zShow(); };
+zStage.addEventListener("pointerdown", (e) => {
+  zStage.setPointerCapture(e.pointerId);
+  zPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  zDown = { x: e.clientX, y: e.clientY, moved: false };
+  if (zPtrs.size === 2) {
+    const [a, b] = [...zPtrs.values()];
+    zPinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: zs };
+    zDown.moved = true;
+  }
+});
+zStage.addEventListener("pointermove", (e) => {
+  const q = zPtrs.get(e.pointerId);
+  if (!q) return;
+  const dx = e.clientX - q.x, dy = e.clientY - q.y;
+  q.x = e.clientX; q.y = e.clientY;
+  if (zPtrs.size === 2 && zPinch) {
+    const [a, b] = [...zPtrs.values()];
+    const [mx, my] = zRel((a.x + b.x) / 2, (a.y + b.y) / 2);
+    zZoomAt(mx, my, zPinch.s * Math.hypot(a.x - b.x, a.y - b.y) / zPinch.d);
+  } else if (zPtrs.size === 1) {
+    if (zDown && Math.hypot(e.clientX - zDown.x, e.clientY - zDown.y) > 8) zDown.moved = true;
+    if (zs > 1.01) { zx += dx; zy += dy; zApply(); }
+  }
+});
+function zEnd(e) {
+  zPtrs.delete(e.pointerId);
+  if (zPtrs.size < 2) zPinch = null;
+  if (zPtrs.size || !zDown) return;
+  const d = zDown; zDown = null;
+  if (e.type === "pointercancel") return;
+  if (d.moved) {
+    const dx = e.clientX - d.x;
+    if (zs <= 1.01 && Math.abs(dx) > 60 && Math.abs(e.clientY - d.y) < 90) zStep(dx < 0 ? 1 : -1);
+    return;
+  }
+  if (zs > 1.01) zZoomAt(0, 0, 1);            // toque: volta ao normal
+  else zZoomAt(...zRel(e.clientX, e.clientY), 2.5); // toque: amplia no ponto tocado
+}
+zStage.addEventListener("pointerup", zEnd);
+zStage.addEventListener("pointercancel", zEnd);
+zStage.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  zZoomAt(...zRel(e.clientX, e.clientY), zs * Math.exp(-e.deltaY * 0.0018));
+}, { passive: false });
+$("#sZoom").addEventListener("click", openZoom);
+$("#zClose").addEventListener("click", () => zoomDlg.close());
+$("#zIn").addEventListener("click", () => zZoomAt(0, 0, zs * 1.6));
+$("#zOut").addEventListener("click", () => zZoomAt(0, 0, zs / 1.6));
+$("#zPrev").addEventListener("click", () => zStep(-1));
+$("#zNext").addEventListener("click", () => zStep(1));
+zoomDlg.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") zStep(1);
+  if (e.key === "ArrowLeft") zStep(-1);
+  if (e.key === "+" || e.key === "=") zZoomAt(0, 0, zs * 1.6);
+  if (e.key === "-") zZoomAt(0, 0, zs / 1.6);
+});
+zoomDlg.addEventListener("close", () => { zPtrs.clear(); zPinch = zDown = null; });
+window.addEventListener("resize", () => { if (zoomDlg.open) { zFit(); zApply(); } });
+
 
 /* ---------- carrinho ---------- */
 const cartDlg = $("#cart");
