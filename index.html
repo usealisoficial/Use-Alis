@@ -386,7 +386,11 @@ footer .pay svg{flex:none;width:1.75rem;height:1.75rem;padding:.3rem;border-radi
 .price s,.sPrice s{font-weight:400;font-size:.8em;color:var(--mocha)}
 .sPrice s{font-size:.7em;margin-right:.3rem}
 .sDesc{margin:.15rem 0 0;font-size:.95rem;opacity:.85}
-.sDesc[hidden],.sThumbs[hidden],.sTag[hidden]{display:none}
+.sDesc[hidden],.sThumbs[hidden],.sTag[hidden],.sColors[hidden]{display:none}
+.sColors{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.8rem 1.25rem 0}
+.sColors span{font-size:.88rem;color:var(--mocha)}
+.sColors button{padding:.45rem 1rem;font:600 .9rem var(--sans);color:var(--cocoa);background:#fff;border:1px solid rgba(125,90,43,.55);border-radius:999px;cursor:pointer}
+.sColors button[aria-pressed="true"]{background:var(--cocoa);border-color:var(--cocoa);color:#fff}
 .sThumbs{display:flex;gap:.4rem;padding:.65rem 1.25rem 0;overflow-x:auto;scrollbar-width:none}
 .sThumbs::-webkit-scrollbar{display:none}
 .sThumbs button{flex:none;width:3.4rem;height:3.4rem;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer}
@@ -583,6 +587,7 @@ footer .pay svg{flex:none;width:1.75rem;height:1.75rem;padding:.3rem;border-radi
     <button class="sBtn sZoomBtn" id="sZoom" type="button" aria-label="Ampliar foto"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></button>
   </div>
   <div class="sThumbs" id="sThumbs" hidden aria-label="Fotos da peça"></div>
+  <div class="sColors" id="sColors" hidden role="group" aria-label="Escolher cor"></div>
   <div class="sInfo">
     <p class="sFrom" id="sFrom" hidden></p>
     <span class="tagBadge sTag" id="sTag" hidden></span>
@@ -748,12 +753,13 @@ CONFIG.siteUrl = (/^https?:\/\//i.test(CONFIG.endereco) ? CONFIG.endereco : /^ht
 //   tag: "Novidade" ou "Mais pedida"  -> etiqueta na foto e filtro rápido
 //   oldPrice: 89.9                    -> preço antigo riscado ("de ... por ..."), usa o price como preço atual
 //   desc: "texto curto"               -> material, tamanho, detalhes (aparece ao abrir a peça)
+//   cores: [{ nome: "Dourada", foto: 1 }, { nome: "Prata", foto: 0 }] -> seletor de cor abaixo da foto (foto = posição em imgs, começa em 0)
 //   imgs: ["fotos/a.jpg", "fotos/b.jpg"] -> várias fotos (a primeira é a capa); img: "fotos/a.jpg" continua valendo
 // Peça esgotada: acrescente  esgotado: true  (quando voltar ao estoque, apague ou troque para false).
 // Quem tiver salvo a peça nos favoritos ou no carrinho recebe um aviso na próxima visita.
 const PIECES = [
   { id: "BRN-001", name: "Argola Quadrada Prata e Dourado", category: "Brincos", price: 105, imgs: ["fotos/argola-quadrada.jpg", "fotos/argola-quadrada-uso.jpg"] },
-  { id: "BRN-002", name: "Brinco Bola Disco", category: "Brincos", price: 105, imgs: ["fotos/brinco-bola-disco-cores.jpg", "fotos/brinco-bola-disco.jpg"] },
+  { id: "BRN-002", name: "Brinco Bola Disco", category: "Brincos", price: 105, imgs: ["fotos/brinco-bola-disco-cores.jpg", "fotos/brinco-bola-disco.jpg", "fotos/brinco-bola-disco-dourada-uso.jpg"], cores: [{ nome: "Dourada", foto: 1 }, { nome: "Prata", foto: 0 }] },
   { id: "CNJ-001", name: "Conjunto Oval Ponto de Luz Prata", category: "Conjuntos", price: 165, imgs: ["fotos/conjunto-oval-colar.jpg", "fotos/conjunto-oval-brinco.jpg"] },
   { id: "ANL-001", name: "Anel Quadrado com Pedra Central", category: "Anéis", price: 105, imgs: ["fotos/anel-quadrado.jpg"] },
   { id: "PLS-001", name: "Pulseira Riviera Slim", category: "Pulseiras", price: 100, imgs: ["fotos/pulseira-riviera.jpg"] },
@@ -778,7 +784,7 @@ const PIECES = [
   { id: "BRN-008", name: "Brinco Argola Clic", category: "Brincos", price: 70, imgs: ["fotos/brinco-argola-clic.jpg"] },
   { id: "ANL-002", name: "Anel Gota Liso Regulável", category: "Anéis", price: 105, imgs: ["fotos/anel-gota.jpg"] },
   { id: "BRN-009", name: "Brinco Semijoia Ponto de Luz Esmeralda", category: "Brincos", price: 60, imgs: ["fotos/brinco-ponto-de-luz-esmeralda.jpg"] },
-  { id: "BRN-010", name: "Argola Marrom", category: "Brincos", price: 80, imgs: ["fotos/argola-marrom.jpg"] },
+  { id: "BRN-010", name: "Argola Marrom", category: "Brincos", price: 80, imgs: [] },
   { id: "BRN-011", name: "Piercing Fake Max", category: "Brincos", price: 90, imgs: ["fotos/piercing-fake-max.jpg"] }
 ];
 /* ==================================================== */
@@ -824,8 +830,10 @@ const greeting = () => {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 };
 const waLink = (text) => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`;
+let corSel = null;
+const corTxt = (p) => (corSel && p.cores ? ` na cor *${corSel}*` : "");
 const pieceMessage = (p) =>
-  `${greeting()}! ✨ Vi a peça *${p.name}* (cód. ${p.id}) no catálogo da ${CONFIG.brand} e me encantei.\n\n` +
+  `${greeting()}! ✨ Vi a peça *${p.name}*${corTxt(p)} (cód. ${p.id}) no catálogo da ${CONFIG.brand} e me encantei.\n\n` +
   `Ela está disponível? Pode me passar mais detalhes, como tamanhos e formas de pagamento?\n\n` + giftLine() +
   `${CONFIG.siteUrl}`;
 const notifyMessage = (p) =>
@@ -980,6 +988,12 @@ function paintPhoto(p) {
   th.innerHTML = n < 2 ? "" : p.imgs.map((s, i) =>
     `<button type="button" data-ph="${i}" aria-label="Foto ${i + 1}" aria-current="${i === ph}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join("");
 }
+function paintColors(p) {
+  const box = $("#sColors"), cs = p.cores ?? [];
+  box.hidden = !cs.length;
+  box.innerHTML = cs.length ? `<span>Cor:</span>` + cs.map((c) =>
+    `<button type="button" data-cor="${esc(c.nome)}" aria-pressed="${c.nome === corSel}">${esc(c.nome)}</button>`).join("") : "";
+}
 const paintSheetFav = () => {
   const on = favs.has(view[cur].id);
   $("#sFav").setAttribute("aria-pressed", String(on));
@@ -989,7 +1003,7 @@ function showPiece(i) {
   if (!view.length) return;
   cur = (i + view.length) % view.length;
   const p = view[cur];
-  ph = 0; paintPhoto(p);
+  ph = 0; corSel = null; paintPhoto(p); paintColors(p);
   $("#sFrom").hidden = true;
   const tg = badgeText(p);
   $("#sTag").hidden = !tg; $("#sTag").textContent = tg;
@@ -1031,6 +1045,15 @@ $("#sThumbs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-ph]");
   if (!b || cur < 0) return;
   ph = +b.dataset.ph; paintPhoto(view[cur]);
+});
+$("#sColors").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cor]");
+  if (!b || cur < 0) return;
+  const p = view[cur], c = p.cores.find((x) => x.nome === b.dataset.cor);
+  if (!c) return;
+  corSel = c.nome; ph = c.foto ?? ph;
+  paintPhoto(p); paintColors(p);
+  $("#sAsk").href = waLink(askMessage(p));
 });
 $("#sFav").addEventListener("click", (e) => favWithFx(view[cur].id, e.currentTarget));
 // atualiza a saudação (bom dia/tarde/noite) no momento do clique
@@ -1079,6 +1102,7 @@ function zShow() {
   const p = view[cur], src = p?.imgs[ph];
   if (!src) return;
   zs = 1; zx = zy = 0; zApply();
+  zImg.style.width = zImg.style.height = "";   // evita foto esticada com o tamanho da anterior
   zImg.onload = () => { zFit(); zApply(); };
   zImg.alt = p.name;
   zImg.src = src;
